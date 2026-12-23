@@ -1,3 +1,5 @@
+import { canonicalizeDisasterType, DISASTER_TYPES, type DisasterType } from "@/lib/disaster-categories";
+
 export type Comment = {
   name: string;
   text: string;
@@ -8,7 +10,10 @@ export type Comment = {
 
 export type ReportItem = {
   id: string;
-  type: string;
+  /** Browser-local ownership marker; seeded reports intentionally have none. */
+  ownerId?: string;
+  type: DisasterType;
+  legacyType?: string;
   location: string;
   address: string;
   description: string;
@@ -26,8 +31,14 @@ export type ReportItem = {
 
 const COMMENTS_KEY = "siaga_comments";
 const SAVED_REPORTS_KEY = "siaga_saved_reports";
+const REPORT_OWNER_KEY = "siaga_report_owner_id";
 
 let nextId = 9;
+let volatileReportOwnerId: string | null = null;
+
+function announceReportsChanged() {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("siaga:reports-changed"));
+}
 
 const defaultReports: ReportItem[] = [
   {
@@ -53,10 +64,10 @@ const defaultReports: ReportItem[] = [
   },
   {
     id: "2",
-    type: "Pohon Tumbang",
+    type: "Longsor",
     location: "Balikpapan Tengah",
     address: "Jl. P. Diponegoro No. 12, Kelurahan Gunung Bahagia, Kecamatan Balikpapan Tengah, Kota Balikpapan, Kalimantan Timur",
-    description: "Sebuah pohon besar tumbang menutupi separuh jalan utama akibat angin kencang. Belum ada korban jiwa, namun lalu lintas terganggu.",
+    description: "Longsor menutupi separuh jalan utama setelah hujan deras. Tidak ada korban jiwa, namun lalu lintas terganggu.",
     photoUrl: "https://images.unsplash.com/photo-1527482797697-8795b05a13fe?w=800&h=500&fit=crop",
     time: "14:30 WITA",
     date: "Senin, 7 Juli 2026",
@@ -95,7 +106,7 @@ const defaultReports: ReportItem[] = [
   },
   {
     id: "4",
-    type: "Jalan Tergenang",
+    type: "Banjir",
     location: "Sepinggan",
     address: "Jl. Ruhui Rahayu No. 33, Kelurahan Sepinggan Pratama, Kecamatan Balikpapan Selatan, Kota Balikpapan, Kalimantan Timur",
     description: "Genangan air setinggi 20 cm di jalan utama menuju kawasan pergudangan. Lalu lintas masih berjalan namun terhambat. Warga berharap segera ada penanganan.",
@@ -112,7 +123,7 @@ const defaultReports: ReportItem[] = [
   },
   {
     id: "5",
-    type: "Drainase Tersumbat",
+    type: "Banjir",
     location: "Manggar",
     address: "Jl. Manggar Raya No. 7, Kelurahan Manggar, Kecamatan Balikpapan Timur, Kota Balikpapan, Kalimantan Timur",
     description: "Saluran drainase tersumbat sampah dan menyebabkan air meluap ke jalan. Warga sudah berupaya membersihkan secara swadaya namun belum tuntas.",
@@ -146,10 +157,10 @@ const defaultReports: ReportItem[] = [
   },
   {
     id: "7",
-    type: "Pohon Tumbang",
+    type: "Kebakaran",
     location: "Gunung Bahagia",
     address: "Jl. Gajah Mada No. 56, Kelurahan Gunung Bahagia, Kecamatan Balikpapan Tengah, Kota Balikpapan, Kalimantan Timur",
-    description: "Pohon ketapang tumbang menimpa kabel listrik. Petugas PLN sudah di lokasi untuk perbaikan. Tidak ada korban jiwa.",
+    description: "Kebakaran pada panel listrik berhasil ditangani petugas. Tidak ada korban jiwa.",
     photoUrl: "https://images.unsplash.com/photo-1527482797697-8795b05a13fe?w=800&h=500&fit=crop",
     time: "10:45 WITA",
     date: "Selasa, 8 Juli 2026",
@@ -181,6 +192,17 @@ const defaultReports: ReportItem[] = [
 ];
 
 let reports: ReportItem[] = [...defaultReports];
+
+function normalizeReportCategories(items: ReportItem[]) {
+  return items.map((report) => {
+    const normalized = canonicalizeDisasterType(report.type);
+    return {
+      ...report,
+      type: normalized.type,
+      legacyType: report.legacyType ?? normalized.legacyType,
+    };
+  });
+}
 
 /* ─── localStorage helpers ────────────────────────────────────────────────── */
 
@@ -232,13 +254,30 @@ mergeComments();
 /* ─── exported functions ──────────────────────────────────────────────────── */
 
 export function getReports(): ReportItem[] {
+  reports = normalizeReportCategories(reports);
   mergeComments();
   return [...reports];
 }
 
 export function getReportById(id: string): ReportItem | undefined {
+  reports = normalizeReportCategories(reports);
   mergeComments();
   return reports.find((r) => r.id === id);
+}
+
+/** The app has no authenticated citizen session; scope self-delete to this browser. */
+export function getCurrentReportOwnerId(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const existing = window.sessionStorage.getItem(REPORT_OWNER_KEY);
+    if (existing) return existing;
+    const generated = window.crypto?.randomUUID?.() ?? `local-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    window.sessionStorage.setItem(REPORT_OWNER_KEY, generated);
+    return generated;
+  } catch {
+    volatileReportOwnerId ??= `local-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    return volatileReportOwnerId;
+  }
 }
 
 export function addComment(reportId: string, data: { name: string; text: string; avatar: string; color: string }): Comment | null {
@@ -277,6 +316,7 @@ export function verifyReport(reportId: string): boolean {
   if (!report) return false;
   report.status = "Terverifikasi";
   report.statusTone = "emerald";
+  announceReportsChanged();
   return true;
 }
 
@@ -289,18 +329,34 @@ export function deleteReport(reportId: string): boolean {
   const savedIndex = savedIds.indexOf(reportId);
   if (savedIndex > -1) {
     savedIds.splice(savedIndex, 1);
-    saveSavedIds(savedIds);
+    try { saveSavedIds(savedIds); } catch { /* deletion from the report source must still finish */ }
   }
 
+  const extraComments = loadExtraComments();
+  if (reportId in extraComments) {
+    delete extraComments[reportId];
+    try { saveExtraComments(extraComments); } catch { /* orphaned comments do not restore the report */ }
+  }
+
+  announceReportsChanged();
   return true;
 }
 
+export function deleteOwnReport(reportId: string, ownerId: string | null): boolean {
+  if (!ownerId) return false;
+  const report = getReportById(reportId);
+  if (!report || report.ownerId !== ownerId) return false;
+  return deleteReport(reportId);
+}
+
 export function addReport(data: {
-  type: string;
+  type: DisasterType;
   location: string;
   address: string;
   description: string;
   photoUrl: string | null;
+  latitude?: number;
+  longitude?: number;
 }): ReportItem {
   const now = new Date();
   const dateStr = now.toLocaleDateString("id-ID", {
@@ -317,9 +373,11 @@ export function addReport(data: {
       timeZone: "Asia/Makassar",
     }) + " WITA";
 
+  const ownerId = getCurrentReportOwnerId();
   const newReport: ReportItem = {
     id: String(nextId++),
-    type: data.type,
+    ...(ownerId ? { ownerId } : {}),
+    type: canonicalizeDisasterType(data.type).type,
     location: data.location || "Lokasi belum diisi",
     address: data.address || data.location || "Alamat belum tersedia",
     description: data.description || "Tidak ada deskripsi",
@@ -330,12 +388,13 @@ export function addReport(data: {
     statusTone: "amber",
     namaPelapor: "Warga",
     tingkatKeparahan: "Belum diketahui",
-    latitude: -1.2479,
-    longitude: 116.8480,
+    latitude: data.latitude ?? 0,
+    longitude: data.longitude ?? 0,
     comments: [],
   };
 
   reports = [newReport, ...reports];
+  announceReportsChanged();
   return newReport;
 }
 
@@ -365,16 +424,16 @@ export function getSavedReports(): ReportItem[] {
   return reports.filter((r) => savedIds.includes(r.id));
 }
 
-export function getDisasterStats(): Array<{ type: string; count: number; color: string; bgColor: string }> {
+export function getDisasterStats(): Array<{ type: DisasterType; count: number; color: string; bgColor: string }> {
   const allReports = getReports();
-  const types = [
-    { type: "Banjir", color: "text-blue-700", bgColor: "bg-blue-50" },
-    { type: "Pohon Tumbang", color: "text-green-700", bgColor: "bg-green-50" },
-    { type: "Longsor", color: "text-amber-700", bgColor: "bg-amber-50" },
-    { type: "Jalan Tergenang", color: "text-cyan-700", bgColor: "bg-cyan-50" },
-  ];
-  return types.map((t) => ({
-    ...t,
-    count: allReports.filter((r) => r.type === t.type).length,
+  const palette: Record<DisasterType, { color: string; bgColor: string }> = {
+    Banjir: { color: "text-sky-700", bgColor: "bg-sky-50" },
+    Kebakaran: { color: "text-red-700", bgColor: "bg-red-50" },
+    Longsor: { color: "text-amber-800", bgColor: "bg-amber-50" },
+  };
+  return DISASTER_TYPES.map((type) => ({
+    type,
+    ...palette[type],
+    count: allReports.filter((r) => r.type === type).length,
   }));
 }

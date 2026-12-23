@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { Droplets } from "lucide-react";
 
 interface FormErrors {
   name?: string;
@@ -67,13 +68,11 @@ export default function RegisterPage() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#edf4e3] p-3 text-slate-900 sm:p-4 lg:p-6">
+    <main className="siaga-auth-page">
       <div className="w-full max-w-md">
         {/* Brand */}
         <div className="mb-8 text-center">
-          <div className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-lime-100 text-xl font-bold text-lime-700">
-            SP
-          </div>
+          <span className="siaga-auth-mark" aria-hidden="true"><Droplets size={36} strokeWidth={1.8} /></span>
           <h1 className="mt-4 text-2xl font-semibold text-slate-900">
             Siaga Pluss
           </h1>

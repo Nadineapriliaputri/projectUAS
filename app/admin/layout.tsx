@@ -1,4 +1,7 @@
 import AdminSidebar from "@/components/admin-sidebar";
+import Link from "next/link";
+import { CloudSun, ShieldAlert } from "lucide-react";
+import AdminAccountLink from "@/components/admin-account-link";
 
 export default function AdminLayout({
   children,
@@ -6,11 +9,19 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   return (
-    <main className="min-h-screen bg-[#edf4e3] p-3 text-slate-900 sm:p-4 lg:p-6">
-      <div className="mx-auto grid min-h-[calc(100vh-1.5rem)] max-w-7xl overflow-hidden rounded-[32px] border border-lime-100 bg-white shadow-[0_28px_80px_rgba(15,23,42,0.08)] lg:grid-cols-[280px_minmax(0,1fr)]">
+    <main className="siaga-admin-frame">
+      <div className="siaga-admin-layout">
         <AdminSidebar />
-        <div className="flex flex-col bg-[#dcecc8] p-4 sm:p-6 lg:p-8">
-          {children}
+        <div className="siaga-admin-main">
+          <header className="siaga-admin-topbar">
+            <div className="siaga-admin-topbar-title"><span>SIAGA PLUS <i>/</i> BPBD BALIKPAPAN</span><strong>Panel Pemantauan Bencana</strong></div>
+            <div className="siaga-admin-topbar-actions">
+              <Link href="/admin/verifikasi"><ShieldAlert size={16} aria-hidden="true" /> Verifikasi Laporan</Link>
+              <Link href="/admin/informasi-cuaca"><CloudSun size={16} aria-hidden="true" /> Informasi BMKG</Link>
+              <AdminAccountLink placement="topbar" />
+            </div>
+          </header>
+          <div className="siaga-admin-content">{children}</div>
         </div>
       </div>
     </main>

@@ -3,16 +3,20 @@
 import "leaflet/dist/leaflet.css";
 
 import { MapContainer, CircleMarker, Popup, TileLayer } from "react-leaflet";
+import { getReports } from "@/lib/reports-store";
+import { getDisasterTone, type DisasterTone } from "@/lib/disaster-categories";
 
 type MapPoint = {
   id: string;
   label: string;
-  type: "flood" | "wind" | "balikpapan";
+  type: DisasterTone | "balikpapan";
   position: [number, number];
   color: string;
 };
 
 const center: [number, number] = [-1.2379, 116.8529];
+
+const colorByTone: Record<DisasterTone, string> = { flood: "#2672a5", fire: "#d9534f", landslide: "#815500" };
 
 const points: MapPoint[] = [
   {
@@ -22,20 +26,10 @@ const points: MapPoint[] = [
     position: [-1.2379, 116.8529],
     color: "#22c55e",
   },
-  {
-    id: "flood-1",
-    label: "Titik banjir dummy",
-    type: "flood",
-    position: [-1.225, 116.87],
-    color: "#0ea5e9",
-  },
-  {
-    id: "wind-1",
-    label: "Titik angin kencang dummy",
-    type: "wind",
-    position: [-1.255, 116.835],
-    color: "#f59e0b",
-  },
+  ...getReports().filter((report) => report.status === "Terverifikasi" && report.latitude !== 0 && report.longitude !== 0).map((report) => {
+    const tone = getDisasterTone(report.type);
+    return { id: report.id, label: `${report.type} · ${report.location}`, type: tone, position: [report.latitude, report.longitude] as [number, number], color: colorByTone[tone] };
+  }),
 ];
 
 export default function WeatherMap() {

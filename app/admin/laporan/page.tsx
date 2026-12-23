@@ -3,21 +3,24 @@
 import { useState } from "react";
 import Link from "next/link";
 import { getReports, deleteReport, type ReportItem } from "@/lib/reports-store";
+import { DISASTER_TYPES, type DisasterType } from "@/lib/disaster-categories";
+import { ADMIN_REPORT_STATUSES, getAdminReportStatus, matchesAdminReportStatus, type AdminReportStatus } from "@/lib/admin-report-status";
 
-type StatusFilter = "Semua" | "Menunggu Verifikasi" | "Terverifikasi" | "Diproses";
+type StatusFilter = "Semua" | AdminReportStatus;
 
 export default function KelolaLaporanPage() {
   const [data, setData] = useState<ReportItem[]>(() => getReports());
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<StatusFilter>("Semua");
+  const [typeFilter, setTypeFilter] = useState<DisasterType | "Semua">("Semua");
   const [selectedLaporan, setSelectedLaporan] = useState<ReportItem | null>(null);
 
   const filtered = data.filter((l) => {
     const matchSearch =
       l.namaPelapor.toLowerCase().includes(search.toLowerCase()) ||
       l.location.toLowerCase().includes(search.toLowerCase());
-    const matchFilter = filter === "Semua" || l.status === filter;
-    return matchSearch && matchFilter;
+    const matchFilter = matchesAdminReportStatus(l.status, filter);
+    return matchSearch && matchFilter && (typeFilter === "Semua" || l.type === typeFilter);
   });
 
   function handleDelete(id: string) {
@@ -26,7 +29,7 @@ export default function KelolaLaporanPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="siaga-admin-page siaga-admin-stack">
       <section className="rounded-[30px] bg-white p-5 shadow-sm sm:p-6">
         <p className="text-sm font-semibold uppercase tracking-[0.22em] text-lime-700">
           Kelola Laporan
@@ -34,6 +37,10 @@ export default function KelolaLaporanPage() {
         <h1 className="mt-2 text-3xl font-semibold text-slate-900">
           Kelola seluruh laporan masuk.
         </h1>
+      </section>
+
+      <section className="siaga-admin-mini-stats" aria-label="Ringkasan laporan">
+        {[{label:"Semua Laporan",value:data.length},{label:"Menunggu Verifikasi",value:data.filter((item)=>getAdminReportStatus(item.status)==="Menunggu Verifikasi").length},{label:"Terverifikasi",value:data.filter((item)=>getAdminReportStatus(item.status)==="Terverifikasi").length}].map((item)=><article key={item.label}><small>{item.label}</small><b>{item.value}</b></article>)}
       </section>
 
       <section className="rounded-[30px] bg-white p-5 shadow-sm sm:p-6">
@@ -53,7 +60,7 @@ export default function KelolaLaporanPage() {
           </div>
 
           <div className="flex flex-wrap gap-2">
-            {(["Semua", "Menunggu Verifikasi", "Terverifikasi", "Diproses"] as StatusFilter[]).map((f) => (
+            {(["Semua", ...ADMIN_REPORT_STATUSES] as StatusFilter[]).map((f) => (
               <button
                 key={f}
                 type="button"
@@ -68,6 +75,10 @@ export default function KelolaLaporanPage() {
               </button>
             ))}
           </div>
+          <select aria-label="Filter jenis bencana" value={typeFilter} onChange={(event) => setTypeFilter(event.target.value as DisasterType | "Semua")} className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs text-slate-700">
+            <option value="Semua">Semua jenis bencana</option>
+            {DISASTER_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
+          </select>
         </div>
 
         <div className="mt-6 overflow-x-auto">
@@ -77,6 +88,7 @@ export default function KelolaLaporanPage() {
                 <th className="pb-3 pr-4 font-medium">ID</th>
                 <th className="pb-3 pr-4 font-medium">Nama Pelapor</th>
                 <th className="pb-3 pr-4 font-medium">Lokasi</th>
+                <th className="pb-3 pr-4 font-medium">Jenis Bencana</th>
                 <th className="pb-3 pr-4 font-medium">Tanggal</th>
                 <th className="pb-3 pr-4 font-medium">Status</th>
                 <th className="pb-3 font-medium">Aksi</th>
@@ -85,7 +97,7 @@ export default function KelolaLaporanPage() {
             <tbody>
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-slate-400">
+                  <td colSpan={7} className="py-8 text-center text-slate-400">
                     Tidak ada laporan ditemukan.
                   </td>
                 </tr>
@@ -95,6 +107,7 @@ export default function KelolaLaporanPage() {
                     <td className="py-3 pr-4 font-medium text-slate-900">{laporan.id}</td>
                     <td className="py-3 pr-4 text-slate-700">{laporan.namaPelapor}</td>
                     <td className="py-3 pr-4 text-slate-700">{laporan.location}</td>
+                    <td className="py-3 pr-4 text-slate-700">{laporan.type}</td>
                     <td className="py-3 pr-4 text-slate-500">{laporan.date}</td>
                     <td className="py-3 pr-4">
                       <StatusBadge status={laporan.status} />
@@ -198,16 +211,15 @@ export default function KelolaLaporanPage() {
 }
 
 function StatusBadge({ status }: { status: string }) {
+  const displayStatus = getAdminReportStatus(status);
   const colorMap: Record<string, string> = {
     "Terverifikasi": "bg-emerald-100 text-emerald-700",
     "Menunggu Verifikasi": "bg-amber-100 text-amber-700",
-    "Diproses": "bg-sky-100 text-sky-700",
-    "Ditolak": "bg-rose-100 text-rose-700",
   };
 
   return (
-    <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${colorMap[status] ?? "bg-slate-100 text-slate-700"}`}>
-      {status}
+    <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${colorMap[displayStatus]}`}>
+      {displayStatus}
     </span>
   );
 }

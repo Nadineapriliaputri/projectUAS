@@ -1,46 +1,60 @@
 "use client";
 
-import { getReports } from "@/lib/reports-store";
+import dynamic from "next/dynamic";
+import { useEffect, useState } from "react";
+import { getReports, getDisasterStats, type ReportItem } from "@/lib/reports-store";
 import { adminPenggunaData } from "@/lib/admin-data";
+import { getAdminReportStatus } from "@/lib/admin-report-status";
+import AdminDashboardWeatherSummary from "@/components/admin-dashboard-weather-summary";
+
+const MapPreview = dynamic(() => import("@/components/peta-map-with-markers"), { ssr: false, loading: () => <div className="siaga-admin-map-loading">Memuat peta laporan…</div> });
 
 const chartDataConfig = [
-  { label: "Terverifikasi", status: "Terverifikasi", color: "bg-emerald-500" },
+  { label: "Terverifikasi", status: "Terverifikasi", color: "bg-sky-700" },
   { label: "Menunggu Verifikasi", status: "Menunggu Verifikasi", color: "bg-amber-500" },
-  { label: "Diproses", status: "Diproses", color: "bg-sky-500" },
 ];
 
 export default function AdminDashboard() {
-  const reports = getReports();
+  const [reports, setReports] = useState<ReportItem[]>(() => getReports());
+  useEffect(() => {
+    const sync = () => setReports(getReports());
+    window.addEventListener("siaga:reports-changed", sync);
+    window.addEventListener("storage", sync);
+    return () => { window.removeEventListener("siaga:reports-changed", sync); window.removeEventListener("storage", sync); };
+  }, []);
+  const disasterStats = getDisasterStats();
   const totalLaporan = reports.length;
   const totalPengguna = adminPenggunaData.length;
-  const terverifikasi = reports.filter((l) => l.status === "Terverifikasi").length;
-  const menungguVerifikasi = reports.filter((l) => l.status === "Menunggu Verifikasi").length;
+  const terverifikasi = reports.filter((l) => getAdminReportStatus(l.status) === "Terverifikasi").length;
+  const menungguVerifikasi = reports.filter((l) => getAdminReportStatus(l.status) === "Menunggu Verifikasi").length;
 
   const chartData = chartDataConfig.map((c) => ({
     ...c,
-    value: reports.filter((r) => r.status === c.status).length,
+    value: reports.filter((r) => getAdminReportStatus(r.status) === c.status).length,
   }));
   const maxValue = Math.max(...chartData.map((d) => d.value), 1);
 
   return (
-    <div className="space-y-6">
-      <section className="rounded-[30px] bg-white p-5 shadow-sm sm:p-6">
-        <p className="text-sm font-semibold uppercase tracking-[0.22em] text-lime-700">
-          Dashboard Admin
-        </p>
-        <h1 className="mt-2 text-3xl font-semibold text-slate-900">
-          Ringkasan Siaga+
-        </h1>
+    <div className="siaga-admin-page siaga-admin-stack">
+      <section className="siaga-admin-welcome">
+        <div><p className="siaga-eyebrow">DASHBOARD OPERASIONAL · BPBD BALIKPAPAN</p><h1>Ringkasan SIAGA PLUS</h1><p>Pusat pantau laporan warga, status verifikasi, dan kondisi wilayah.</p></div>
+        <a href="/admin/laporan">Buka daftar laporan <span aria-hidden="true">→</span></a>
       </section>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard title="Total Laporan" value={totalLaporan} tone="lime" />
+      <div className="siaga-admin-stat-grid">
+        <StatCard title="Total Laporan" value={totalLaporan} tone="navy" />
         <StatCard title="Total Pengguna" value={totalPengguna} tone="sky" />
         <StatCard title="Menunggu Verifikasi" value={menungguVerifikasi} tone="amber" />
         <StatCard title="Terverifikasi" value={terverifikasi} tone="emerald" />
       </div>
 
-      <section className="rounded-[30px] bg-white p-5 shadow-sm sm:p-6">
+      <section className="siaga-admin-type-overview" aria-label="Ringkasan jenis bencana">
+        <div><p className="siaga-eyebrow">JENIS BENCANA</p><h2>Ringkasan kategori laporan</h2></div>
+        <div>{disasterStats.map((item) => <article key={item.type} className={`type-${item.type.toLocaleLowerCase("id-ID")}`}><span>{item.type}</span><b>{item.count}</b></article>)}</div>
+      </section>
+
+      <div className="siaga-admin-dashboard-grid">
+      <section className="siaga-admin-status-panel">
         <p className="text-sm font-semibold uppercase tracking-[0.22em] text-lime-700">
           Status Laporan
         </p>
@@ -64,11 +78,8 @@ export default function AdminDashboard() {
         </div>
       </section>
 
-      <section className="rounded-[30px] bg-white p-5 shadow-sm sm:p-6">
-        <p className="text-sm font-semibold uppercase tracking-[0.22em] text-lime-700">
-          Laporan Terbaru
-        </p>
-        <h2 className="mt-2 text-xl font-semibold text-slate-900">5 Laporan Terakhir</h2>
+      <section className="siaga-admin-recent-panel">
+        <div className="siaga-admin-recent-heading"><div><p className="siaga-eyebrow">AKTIVITAS TERKINI</p><h2>5 Laporan Terakhir</h2></div><a href="/admin/laporan">Lihat semua →</a></div>
 
         <div className="mt-4 overflow-x-auto">
           <table className="w-full text-left text-sm">
@@ -77,6 +88,8 @@ export default function AdminDashboard() {
                 <th className="pb-3 pr-4 font-medium">ID</th>
                 <th className="pb-3 pr-4 font-medium">Pelapor</th>
                 <th className="pb-3 pr-4 font-medium">Lokasi</th>
+                <th className="pb-3 pr-4 font-medium">Jenis</th>
+                <th className="pb-3 pr-4 font-medium">Tanggal</th>
                 <th className="pb-3 font-medium">Status</th>
               </tr>
             </thead>
@@ -86,6 +99,8 @@ export default function AdminDashboard() {
                   <td className="py-3 pr-4 font-medium text-slate-900">{laporan.id}</td>
                   <td className="py-3 pr-4 text-slate-700">{laporan.namaPelapor}</td>
                   <td className="py-3 pr-4 text-slate-700">{laporan.location}</td>
+                  <td className="py-3 pr-4 text-slate-700">{laporan.type}</td>
+                  <td className="py-3 pr-4 text-slate-500">{laporan.date}</td>
                   <td className="py-3">
                     <StatusBadge status={laporan.status} />
                   </td>
@@ -95,39 +110,35 @@ export default function AdminDashboard() {
           </table>
         </div>
       </section>
+      </div>
+
+      <div className="siaga-admin-monitoring-grid">
+        <section className="siaga-admin-monitor-card siaga-admin-map-preview"><div className="siaga-admin-monitor-heading"><div><p className="siaga-eyebrow">SEBARAN KEJADIAN</p><h2>Peta laporan bencana</h2></div><a href="/admin/peta-bencana">Buka peta <span aria-hidden="true">→</span></a></div><p>Titik laporan yang memiliki koordinat di Balikpapan.</p><div className="siaga-admin-map-preview-frame"><MapPreview height={270} verifiedOnly={false} /></div></section>
+        <AdminDashboardWeatherSummary />
+      </div>
     </div>
   );
 }
 
 function StatCard({ title, value, tone }: { title: string; value: number; tone: string }) {
-  const colorMap: Record<string, string> = {
-    lime: "bg-lime-100 text-lime-700",
-    sky: "bg-sky-100 text-sky-700",
-    amber: "bg-amber-100 text-amber-700",
-    emerald: "bg-emerald-100 text-emerald-700",
-  };
-
   return (
-    <div className="rounded-[28px] bg-white p-5 shadow-sm">
-      <p className="text-sm font-medium text-slate-500">{title}</p>
-      <p className={`mt-2 text-3xl font-bold ${colorMap[tone]?.split(" ")[1] ?? "text-slate-900"}`}>
-        {value}
-      </p>
+    <div className={`siaga-admin-stat-card tone-${tone}`}>
+      <small>{title}</small>
+      <strong>{value}</strong>
     </div>
   );
 }
 
 function StatusBadge({ status }: { status: string }) {
+  const displayStatus = getAdminReportStatus(status);
   const colorMap: Record<string, string> = {
-    "Terverifikasi": "bg-emerald-100 text-emerald-700",
+    "Terverifikasi": "bg-sky-100 text-sky-800",
     "Menunggu Verifikasi": "bg-amber-100 text-amber-700",
-    "Diproses": "bg-sky-100 text-sky-700",
-    "Ditolak": "bg-rose-100 text-rose-700",
   };
 
   return (
-    <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${colorMap[status] ?? "bg-slate-100 text-slate-700"}`}>
-      {status}
+    <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${colorMap[displayStatus]}`}>
+      {displayStatus}
     </span>
   );
 }

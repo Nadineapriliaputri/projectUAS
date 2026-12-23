@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import WeatherSidebar from "@/components/weather-sidebar";
+import { Bell } from "lucide-react";
 
 const summaryCards = [
   {
@@ -23,7 +24,7 @@ const summaryCards = [
     status: "Baru",
     description: "Terdapat laporan terbaru dari warga.",
     tone: "sky",
-    detail: "Terdapat 3 laporan baru dari warga sekitar dalam 2 jam terakhir. Laporan meliputi genangan air di beberapa titik jalan, pohon tumbang, dan banjir ringan di kawasan permukiman. Tim reaksi cepat sedang dalam perjalanan menuju lokasi.",
+    detail: "Terdapat 3 laporan baru dari warga sekitar dalam 2 jam terakhir: banjir, kebakaran, dan longsor. Tim reaksi cepat sedang menuju lokasi untuk melakukan pemeriksaan.",
   },
 ] as const;
 
@@ -43,9 +44,9 @@ const toneClass = {
     icon: "bg-amber-100 text-amber-700",
   },
   emerald: {
-    panel: "border-emerald-200 bg-emerald-50",
-    badge: "bg-emerald-100 text-emerald-700",
-    icon: "bg-emerald-100 text-emerald-700",
+    panel: "border-slate-200 bg-slate-50",
+    badge: "bg-slate-100 text-slate-700",
+    icon: "bg-slate-100 text-slate-700",
   },
   sky: {
     panel: "border-sky-200 bg-sky-50",
@@ -55,12 +56,7 @@ const toneClass = {
 } as const;
 
 function BellIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M15 17H9a3 3 0 0 1-3-3v-2a6 6 0 1 1 12 0v2a3 3 0 0 1-3 3Z" />
-      <path strokeLinecap="round" strokeLinejoin="round" d="M10 17a2 2 0 0 0 4 0" />
-    </svg>
-  );
+  return <Bell className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />;
 }
 
 export default function NotifikasiPage() {
@@ -72,18 +68,18 @@ export default function NotifikasiPage() {
     : timeline.filter((item) => item.badge === activeFilter);
 
   return (
-    <main className="min-h-screen bg-[#edf4e3] p-3 text-slate-900 sm:p-4 lg:p-6">
+    <main className="siaga-citizen-page siaga-legacy-shell siaga-notifications-page">
       <div className="mx-auto grid min-h-[calc(100vh-1.5rem)] max-w-7xl overflow-hidden rounded-[32px] border border-lime-100 bg-white shadow-[0_28px_80px_rgba(15,23,42,0.08)] lg:grid-cols-[280px_minmax(0,1fr)]">
         <WeatherSidebar activeItem="Notifikasi" location="Balikpapan" status="Pembaruan aktif" />
 
         <div className="flex flex-col bg-[#dcecc8] p-4 sm:p-6 lg:p-8">
           <section className="rounded-[30px] bg-white p-5 shadow-sm sm:p-6">
-            <p className="text-sm font-semibold uppercase tracking-[0.22em] text-lime-700">
-              Notifikasi
-            </p>
-            <h1 className="mt-2 text-3xl font-semibold text-slate-900">
-              Pantau pembaruan cuaca dan laporan sekitar.
-            </h1>
+            <div className="siaga-citizen-page-banner">
+              <p className="text-sm font-semibold uppercase tracking-[0.22em]">Notifikasi</p>
+              <h1 className="mt-2 text-3xl font-semibold">
+                Pantau pembaruan cuaca dan laporan sekitar.
+              </h1>
+            </div>
 
             <div className="mt-6 grid gap-4 md:grid-cols-3">
               {summaryCards.map((card) => {

@@ -35,14 +35,18 @@ export default function KelolaPenggunaPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="siaga-admin-page siaga-admin-stack">
       <section className="rounded-[30px] bg-white p-5 shadow-sm sm:p-6">
         <p className="text-sm font-semibold uppercase tracking-[0.22em] text-lime-700">
           Kelola Pengguna
         </p>
         <h1 className="mt-2 text-3xl font-semibold text-slate-900">
-          Kelola seluruh pengguna Siaga+.
+          Kelola seluruh pengguna Siaga Pluss.
         </h1>
+      </section>
+
+      <section className="siaga-admin-mini-stats" aria-label="Ringkasan pengguna">
+        {[{label:"Semua Pengguna",value:data.length},{label:"Aktif",value:data.filter((item)=>item.statusAkun==="Aktif").length},{label:"Nonaktif",value:data.filter((item)=>item.statusAkun==="Nonaktif").length}].map((item)=><article key={item.label}><small>{item.label}</small><b>{item.value}</b></article>)}
       </section>
 
       <section className="rounded-[30px] bg-white p-5 shadow-sm sm:p-6">

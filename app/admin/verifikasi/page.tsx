@@ -2,11 +2,15 @@
 
 import { useState } from "react";
 import { getReports, verifyReport, type ReportItem } from "@/lib/reports-store";
+import { DISASTER_TYPES, type DisasterType } from "@/lib/disaster-categories";
+import { ADMIN_REPORT_STATUSES, getAdminReportStatus, matchesAdminReportStatus, type AdminReportStatus } from "@/lib/admin-report-status";
 
 export default function VerifikasiLaporanPage() {
   const [data, setData] = useState<ReportItem[]>(() => getReports());
   const [selectedLaporan, setSelectedLaporan] = useState<ReportItem | null>(null);
   const [successId, setSuccessId] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<"Semua" | AdminReportStatus>("Semua");
+  const [typeFilter, setTypeFilter] = useState<DisasterType | "Semua">("Semua");
 
   function handleVerifikasi(id: string) {
     verifyReport(id);
@@ -17,7 +21,7 @@ export default function VerifikasiLaporanPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="siaga-admin-page siaga-admin-stack">
       <section className="rounded-[30px] bg-white p-5 shadow-sm sm:p-6">
         <p className="text-sm font-semibold uppercase tracking-[0.22em] text-lime-700">
           Verifikasi Laporan
@@ -34,7 +38,12 @@ export default function VerifikasiLaporanPage() {
       )}
 
       <section className="rounded-[30px] bg-white p-5 shadow-sm sm:p-6">
-        {data.length === 0 ? (
+      <section className="siaga-admin-filterbar" aria-label="Filter laporan verifikasi">
+        <div>{["Semua", ...ADMIN_REPORT_STATUSES].map((status) => <button key={status} type="button" className={statusFilter === status ? "active" : ""} onClick={() => setStatusFilter(status as "Semua" | AdminReportStatus)}>{status}</button>)}</div>
+        <select aria-label="Filter kategori" value={typeFilter} onChange={(event) => setTypeFilter(event.target.value as DisasterType | "Semua")}><option value="Semua">Semua jenis bencana</option>{DISASTER_TYPES.map((type) => <option key={type}>{type}</option>)}</select>
+      </section>
+
+      {data.filter((item) => matchesAdminReportStatus(item.status, statusFilter) && (typeFilter === "Semua" || item.type === typeFilter)).length === 0 ? (
           <div className="py-12 text-center">
             <svg className="mx-auto h-12 w-12 text-slate-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -44,8 +53,9 @@ export default function VerifikasiLaporanPage() {
           </div>
         ) : (
           <div className="space-y-4">
-            {data.map((laporan) => {
-              const isPending = laporan.status === "Menunggu Verifikasi";
+            {data.filter((item) => matchesAdminReportStatus(item.status, statusFilter) && (typeFilter === "Semua" || item.type === typeFilter)).map((laporan) => {
+              const displayStatus = getAdminReportStatus(laporan.status);
+              const isPending = displayStatus === "Menunggu Verifikasi";
               return (
                 <article
                   key={laporan.id}
@@ -64,8 +74,8 @@ export default function VerifikasiLaporanPage() {
                         Menunggu Verifikasi
                       </span>
                     ) : (
-                      <span className="inline-flex w-fit rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">
-                        Terverifikasi
+                      <span className="inline-flex w-fit rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-sky-800">
+                        {displayStatus}
                       </span>
                     )}
                   </div>
@@ -74,7 +84,7 @@ export default function VerifikasiLaporanPage() {
                     <button
                       type="button"
                       onClick={() => setSelectedLaporan(laporan)}
-                      className="inline-flex items-center justify-center rounded-full border border-lime-200 bg-white px-4 py-2 text-sm font-medium text-lime-700 transition-colors hover:bg-lime-50"
+                      className="siaga-admin-detail-button inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition-colors"
                     >
                       Lihat Detail
                     </button>
@@ -132,8 +142,8 @@ export default function VerifikasiLaporanPage() {
               <DetailRow label="Tingkat Keparahan" value={selectedLaporan.tingkatKeparahan} />
               <div className="flex justify-between">
                 <span className="text-slate-500">Status</span>
-                <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${selectedLaporan.status === "Terverifikasi" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>
-                  {selectedLaporan.status}
+                <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${getAdminReportStatus(selectedLaporan.status) === "Terverifikasi" ? "bg-sky-100 text-sky-800" : "bg-amber-100 text-amber-700"}`}>
+                  {getAdminReportStatus(selectedLaporan.status)}
                 </span>
               </div>
               <div>
@@ -152,7 +162,7 @@ export default function VerifikasiLaporanPage() {
               >
                 Tutup
               </button>
-              {selectedLaporan.status === "Menunggu Verifikasi" && (
+              {getAdminReportStatus(selectedLaporan.status) === "Menunggu Verifikasi" && (
                 <button
                   type="button"
                   onClick={() => handleVerifikasi(selectedLaporan.id)}

@@ -2,6 +2,7 @@
 
 import { getReports, getDisasterStats } from "@/lib/reports-store";
 import { adminPenggunaData, bulanData, wilayahData } from "@/lib/admin-data";
+import { getAdminReportStatus } from "@/lib/admin-report-status";
 
 const maxBulan = Math.max(...bulanData.map((b) => b.laporan));
 const maxWilayah = Math.max(...wilayahData.map((w) => w.jumlah));
@@ -11,11 +12,11 @@ export default function StatistikPage() {
   const disasterStats = getDisasterStats();
   const totalLaporan = reports.length;
   const totalPengguna = adminPenggunaData.length;
-  const terverifikasi = reports.filter((l) => l.status === "Terverifikasi").length;
-  const menungguVerifikasi = reports.filter((l) => l.status === "Menunggu Verifikasi").length;
+  const terverifikasi = reports.filter((l) => getAdminReportStatus(l.status) === "Terverifikasi").length;
+  const menungguVerifikasi = reports.filter((l) => getAdminReportStatus(l.status) === "Menunggu Verifikasi").length;
 
   return (
-    <div className="space-y-6">
+    <div className="siaga-admin-page siaga-admin-stack">
       <section className="rounded-[30px] bg-white p-5 shadow-sm sm:p-6">
         <p className="text-sm font-semibold uppercase tracking-[0.22em] text-lime-700">
           Statistik
@@ -25,7 +26,7 @@ export default function StatistikPage() {
         </h1>
       </section>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="siaga-admin-stat-grid">
         <StatCard title="Total Pengguna" value={totalPengguna} color="text-sky-700" />
         <StatCard title="Total Laporan" value={totalLaporan} color="text-lime-700" />
         <StatCard title="Terverifikasi" value={terverifikasi} color="text-emerald-700" />
@@ -123,9 +124,9 @@ export default function StatistikPage() {
 
 function StatCard({ title, value, color }: { title: string; value: number; color: string }) {
   return (
-    <div className="rounded-[28px] bg-white p-5 shadow-sm">
-      <p className="text-sm font-medium text-slate-500">{title}</p>
-      <p className={`mt-2 text-3xl font-bold ${color}`}>{value}</p>
+    <div className="siaga-admin-stat-card">
+      <small>{title}</small>
+      <strong className={color}>{value}</strong>
     </div>
   );
 }

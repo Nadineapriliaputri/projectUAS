@@ -1,9 +1,11 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import WeatherSidebar from "@/components/weather-sidebar";
-import { getSavedReports, toggleSaveReport } from "@/lib/reports-store";
+import { getCurrentReportOwnerId, getReports, getSavedReports, toggleSaveReport, type ReportItem } from "@/lib/reports-store";
+import { CITIZEN_PROFILE_KEY, getLocalProfile, saveLocalProfile } from "@/lib/profile-store";
 
 const menuItems = [
   {
@@ -55,8 +57,6 @@ const menuItems = [
     action: "logout",
   },
 ];
-
-const activities = ["Membuat laporan banjir", "Melihat peta cuaca", "Membuka notifikasi BMKG"];
 
 function MenuIcon({ type }: { type: string }) {
   const common = "h-5 w-5";
@@ -126,14 +126,29 @@ export default function ProfilPage() {
   const [activeModal, setActiveModal] = useState<string | null>(null);
   const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
   const [profileName, setProfileName] = useState("Nadine Aprilia");
-  const [profileEmail, setProfileEmail] = useState("nadine@email.com");
-  const [profileLocation, setProfileLocation] = useState("Balikpapan");
   const [savedName, setSavedName] = useState("Nadine Aprilia");
-  const [savedEmail, setSavedEmail] = useState("nadine@email.com");
-  const [savedLocation, setSavedLocation] = useState("Balikpapan");
+  const [savedEmail] = useState("nadine@email.com");
   const [showSuccess, setShowSuccess] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [ownedReports, setOwnedReports] = useState<ReportItem[]>([]);
   const [savedReportsList, setSavedReportsList] = useState(() => getSavedReports());
   const photoInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const profile = getLocalProfile(CITIZEN_PROFILE_KEY, "Nadine Aprilia");
+    const timer = window.setTimeout(() => {
+      setProfileName(profile.name);
+      setSavedName(profile.name);
+      setProfilePhoto(profile.photo);
+    }, 0);
+    const syncOwnedReports = () => {
+      const ownerId = getCurrentReportOwnerId();
+      setOwnedReports(ownerId ? getReports().filter((report) => report.ownerId === ownerId) : []);
+    };
+    syncOwnedReports();
+    window.addEventListener("siaga:reports-changed", syncOwnedReports);
+    return () => { window.clearTimeout(timer); window.removeEventListener("siaga:reports-changed", syncOwnedReports); };
+  }, []);
 
   function handleMenuClick(action: string) {
     if (action === "logout") {
@@ -150,14 +165,18 @@ export default function ProfilPage() {
     setActiveModal(null);
     setShowSuccess(false);
     setProfileName(savedName);
-    setProfileEmail(savedEmail);
-    setProfileLocation(savedLocation);
   }
 
   function handleSaveProfile() {
-    setSavedName(profileName);
-    setSavedEmail(profileEmail);
-    setSavedLocation(profileLocation);
+    setSaveError("");
+    const nextName = profileName.trim();
+    if (!nextName) { setSaveError("Nama lengkap wajib diisi."); return; }
+    if (!saveLocalProfile(CITIZEN_PROFILE_KEY, { name: nextName, photo: profilePhoto })) {
+      setSaveError("Perubahan belum tersimpan. Penyimpanan browser tidak tersedia atau kapasitasnya penuh.");
+      return;
+    }
+    setProfileName(nextName);
+    setSavedName(nextName);
     setShowSuccess(true);
     setTimeout(() => {
       setShowSuccess(false);
@@ -168,9 +187,16 @@ export default function ProfilPage() {
   function handlePhotoChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
+    if (!file.type.startsWith("image/")) { setSaveError("Pilih file foto dengan format gambar."); return; }
+    if (file.size > 2 * 1024 * 1024) { setSaveError("Ukuran foto maksimal 2 MB."); return; }
     const reader = new FileReader();
     reader.onload = (e) => {
-      setProfilePhoto(e.target?.result as string);
+      const photo = typeof e.target?.result === "string" ? e.target.result : null;
+      if (!photo) return;
+      setProfilePhoto(photo);
+      const nextName = savedName.trim();
+      if (saveLocalProfile(CITIZEN_PROFILE_KEY, { name: nextName, photo })) setSavedName(nextName);
+      else setSaveError("Foto belum tersimpan. Coba gambar yang lebih kecil.");
     };
     reader.readAsDataURL(file);
   }
@@ -193,25 +219,30 @@ export default function ProfilPage() {
     .slice(0, 2);
 
   return (
-    <main className="min-h-screen bg-[#edf4e3] p-3 text-slate-900 sm:p-4 lg:p-6">
+    <main className="siaga-citizen-page siaga-legacy-shell siaga-profile-page">
       <div className="mx-auto grid min-h-[calc(100vh-1.5rem)] max-w-7xl overflow-hidden rounded-[32px] border border-lime-100 bg-white shadow-[0_28px_80px_rgba(15,23,42,0.08)] lg:grid-cols-[280px_minmax(0,1fr)]">
         <WeatherSidebar activeItem="Profil" location="Balikpapan" status="Akun aktif" />
 
         <div className="flex flex-col bg-[#dcecc8] p-4 sm:p-6 lg:p-8">
           <section className="rounded-[30px] bg-white p-5 shadow-sm sm:p-6">
-            <p className="text-sm font-semibold uppercase tracking-[0.22em] text-lime-700">Profil</p>
-            <h1 className="mt-2 text-3xl font-semibold text-slate-900">
-              Kelola informasi akun dan aktivitas.
-            </h1>
+            <div className="siaga-citizen-page-banner">
+              <p className="text-sm font-semibold uppercase tracking-[0.22em]">Profil</p>
+              <h1 className="mt-2 text-3xl font-semibold">
+                Kelola informasi akun dan aktivitas.
+              </h1>
+            </div>
 
             <div className="mt-6 grid gap-6 xl:grid-cols-[0.95fr_1.05fr]">
               <article className="rounded-[28px] bg-[#f5f9ef] p-6 shadow-sm">
                 <div className="flex flex-col items-center text-center">
                   <div className="relative">
                     {profilePhoto ? (
-                      <img
+                      <Image
                         src={profilePhoto}
                         alt="Foto profil"
+                        width={112}
+                        height={112}
+                        unoptimized
                         className="h-24 w-24 rounded-full border border-lime-200 object-cover shadow-sm"
                       />
                     ) : (
@@ -222,7 +253,9 @@ export default function ProfilPage() {
                     <button
                       type="button"
                       onClick={() => photoInputRef.current?.click()}
-                      className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full border border-white bg-lime-600 text-white shadow-sm transition-colors hover:bg-lime-500"
+                      aria-label="Ubah foto profil"
+                      title="Ubah foto profil"
+                      className="siaga-profile-photo-edit absolute bottom-0 right-0 flex h-9 w-9 items-center justify-center rounded-full border border-white bg-lime-600 text-white shadow-sm transition-colors hover:bg-lime-500"
                     >
                       <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
                         <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182" />
@@ -237,29 +270,14 @@ export default function ProfilPage() {
                     />
                   </div>
                   <h2 className="mt-4 text-2xl font-semibold text-slate-900">{savedName}</h2>
-                  <p className="mt-2 text-sm text-slate-500">{savedLocation}</p>
-                  <span className="mt-4 inline-flex rounded-full bg-emerald-100 px-4 py-2 text-sm font-semibold text-emerald-700">
-                    Pengguna Aktif
-                  </span>
+                  <p className="mt-2 text-sm text-slate-500">{savedEmail}</p>
+                  <span className="mt-4 inline-flex rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700">Akun Warga</span>
+                  <button type="button" onClick={() => setActiveModal("profile")} className="siaga-profile-edit-button mt-4">Ubah nama</button>
                 </div>
 
-                <div className="mt-6 border-t border-lime-200 pt-5">
-                  <p className="text-sm font-semibold uppercase tracking-[0.18em] text-lime-700">
-                    Aktivitas Terakhir
-                  </p>
-                  <div className="mt-3 space-y-2">
-                    {activities.map((activity, index) => (
-                      <div
-                        key={activity}
-                        className="flex items-center gap-3 rounded-2xl bg-white px-4 py-3 shadow-sm"
-                      >
-                        <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-lime-100 text-xs font-semibold text-lime-700">
-                          {index + 1}
-                        </div>
-                        <p className="text-sm text-slate-700">{activity}</p>
-                      </div>
-                    ))}
-                  </div>
+                <div className="siaga-profile-report-summary">
+                  <div><strong>{ownedReports.length}</strong><span>Laporan dibuat di sesi ini</span></div>
+                  <div><strong>{ownedReports.filter((report) => report.status === "Terverifikasi").length}</strong><span>Terverifikasi</span></div>
                 </div>
               </article>
 
@@ -325,12 +343,13 @@ export default function ProfilPage() {
               {activeModal === "profile" && (
                 <div className="space-y-4">
                   {showSuccess && (
-                    <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-                      Profil berhasil disimpan!
+                    <div className="rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-800">
+                      Profil tersimpan di browser ini.
                     </div>
                   )}
+                  {saveError ? <p className="siaga-profile-save-error" role="alert">{saveError}</p> : null}
                   <div>
-                    <label className="block text-sm font-medium text-slate-700">Nama</label>
+                    <label className="block text-sm font-medium text-slate-700">Nama lengkap</label>
                     <input
                       type="text"
                       value={profileName}
@@ -339,22 +358,8 @@ export default function ProfilPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-slate-700">Email</label>
-                    <input
-                      type="email"
-                      value={profileEmail}
-                      onChange={(e) => setProfileEmail(e.target.value)}
-                      className="mt-1 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-lime-400"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700">Lokasi</label>
-                    <input
-                      type="text"
-                      value={profileLocation}
-                      onChange={(e) => setProfileLocation(e.target.value)}
-                      className="mt-1 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-lime-400"
-                    />
+                    <label className="block text-sm font-medium text-slate-700">Email akun (tidak dapat diubah)</label>
+                    <input type="email" value={savedEmail} readOnly aria-readonly="true" className="mt-1 w-full cursor-not-allowed rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-500 outline-none" />
                   </div>
                   <button
                     type="button"
@@ -368,7 +373,7 @@ export default function ProfilPage() {
 
               {activeModal === "history" && (
                 <div className="space-y-3">
-                  {["Laporan banjir — 5 Jul 2026", "Angin kencang — 3 Jul 2026", "Genangan jalan — 1 Jul 2026"].map((item) => (
+                  {["Banjir — 5 Jul 2026", "Kebakaran — 3 Jul 2026", "Longsor — 1 Jul 2026"].map((item) => (
                     <div key={item} className="rounded-2xl bg-[#f5f9ef] px-4 py-3 text-sm text-slate-700">
                       {item}
                     </div>

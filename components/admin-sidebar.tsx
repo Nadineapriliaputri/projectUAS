@@ -1,75 +1,54 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
+import { Droplets } from "lucide-react";
+import AdminAccountLink from "@/components/admin-account-link";
 
-const menuItems = [
-  { label: "Dashboard", href: "/admin" },
-  { label: "Kelola Laporan", href: "/admin/laporan" },
-  { label: "Verifikasi Laporan", href: "/admin/verifikasi" },
-  { label: "Kelola Pengguna", href: "/admin/pengguna" },
-  { label: "Statistik", href: "/admin/statistik" },
-];
+const groups = [
+  { title: "MENU UTAMA", items: [["Dashboard", "/admin"], ["Laporan Warga", "/admin/laporan"], ["Peta Bencana", "/admin/peta-bencana"]] },
+  { title: "PEMANTAUAN", items: [["Informasi Cuaca", "/admin/informasi-cuaca"], ["Riwayat Cuaca", "/admin/riwayat-cuaca"]] },
+  { title: "MANAJEMEN", items: [["Verifikasi Laporan", "/admin/verifikasi"], ["Kelola Pengguna", "/admin/pengguna"], ["Statistik", "/admin/statistik"]] },
+] as const;
 
 export default function AdminSidebar() {
   const pathname = usePathname();
-
-  function isActive(href: string) {
-    if (href === "/admin") return pathname === "/admin";
-    return pathname.startsWith(href);
-  }
-
+  const [isOpen, setIsOpen] = useState(false);
   return (
-    <aside className="border-b border-lime-100 bg-white px-5 py-6 lg:border-b-0 lg:border-r lg:px-6 lg:py-8">
-      <div className="flex h-full flex-col">
-        <div>
-          <Image src="/logosiaga.jpeg" alt="Logo Siaga+" width={55} height={55} className="rounded-xl object-cover" />
-          <h1 className="mt-4 text-xl font-semibold text-slate-900">Siaga Pluss</h1>
-          <p className="mt-2 text-sm leading-6 text-slate-500">
-            Panel administrator Siaga Pluss
-          </p>
-        </div>
-
-        <nav className="mt-8 space-y-2">
-          {menuItems.map((item) => (
-            <Link
-              key={item.label}
-              href={item.href}
-              className={`flex w-full items-center justify-between rounded-2xl px-4 py-3 text-sm font-medium transition-colors ${
-                isActive(item.href)
-                  ? "bg-lime-100 text-lime-800"
-                  : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-              }`}
-            >
-              <span>{item.label}</span>
-            </Link>
-          ))}
-        </nav>
-
-        <div className="mt-8 rounded-[28px] bg-[#f5f9ef] p-5">
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-lime-700">
-            Status Admin
-          </p>
-          <div className="mt-3 space-y-3 text-sm text-slate-600">
-            <div className="rounded-2xl bg-white px-4 py-3 shadow-sm">
-              <p className="font-medium text-slate-900">admin@siaga.com</p>
-              <p className="mt-1 text-emerald-600">Online</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-auto hidden rounded-[28px] bg-slate-900 p-5 text-white lg:block">
-          <p className="text-sm text-slate-300">Panel Admin</p>
-          <p className="mt-2 text-lg font-semibold">Kelola Siaga Pluss dengan mudah</p>
-        </div>
-
-        <div className="mt-4 rounded-2xl border border-lime-200 bg-white p-4 lg:hidden">
-          <Link href="/beranda" className="text-sm font-medium text-lime-700 hover:text-lime-800">
-            Kembali ke Beranda
-          </Link>
-        </div>
-      </div>
-    </aside>
+    <>
+      <button
+        type="button"
+        className="siaga-admin-menu-toggle"
+        aria-label={isOpen ? "Tutup navigasi" : "Buka navigasi"}
+        aria-expanded={isOpen}
+        onClick={() => setIsOpen((open) => !open)}
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path strokeLinecap="round" d="M4 6h16M4 12h16M4 18h16" /></svg>
+      </button>
+      {isOpen ? <button className="siaga-admin-backdrop" type="button" aria-label="Tutup navigasi" onClick={() => setIsOpen(false)} /> : null}
+      <aside className={`siaga-admin-sidebar${isOpen ? " is-open" : ""}`}>
+      <button type="button" className="siaga-admin-drawer-close" aria-label="Tutup navigasi" onClick={() => setIsOpen(false)}>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path strokeLinecap="round" d="m6 6 12 12M18 6 6 18" /></svg>
+      </button>
+      <Link href="/admin" className="siaga-admin-brand">
+        <span className="siaga-admin-brand-mark"><Droplets size={21} strokeWidth={2} aria-hidden="true" /></span>
+        <span>SIAGA <b>PLUS</b><small>BPBD BALIKPAPAN</small></span>
+      </Link>
+      <div className="siaga-admin-role"><span className="siaga-online-dot" />PANEL ADMINISTRATOR</div>
+      <nav aria-label="Navigasi administrator" className="siaga-admin-nav">
+        {groups.map((group) => (
+          <section key={group.title}>
+            <h2>{group.title}</h2>
+            {group.items.map(([label, href]) => {
+              const active = href === "/admin" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+              return <Link key={href} href={href} className={active ? "active" : ""} aria-current={active ? "page" : undefined} onClick={() => setIsOpen(false)}><span className="siaga-nav-mark" />{label}</Link>;
+            })}
+          </section>
+        ))}
+      </nav>
+      <AdminAccountLink placement="sidebar" />
+      </aside>
+    </>
   );
 }

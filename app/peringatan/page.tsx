@@ -68,9 +68,9 @@ function toneClasses(tone: AlertCard["tone"]) {
       };
     case "normal":
       return {
-        panel: "border-emerald-200 bg-emerald-50 text-emerald-800",
-        badge: "bg-emerald-100 text-emerald-700",
-        icon: "bg-emerald-100 text-emerald-700",
+        panel: "border-slate-200 bg-slate-50 text-slate-700",
+        badge: "bg-slate-100 text-slate-700",
+        icon: "bg-slate-100 text-slate-700",
       };
     default:
       return {
@@ -83,18 +83,18 @@ function toneClasses(tone: AlertCard["tone"]) {
 
 export default function PeringatanPage() {
   return (
-    <main className="min-h-screen bg-[#edf4e3] p-3 text-slate-900 sm:p-4 lg:p-6">
+    <main className="siaga-citizen-page siaga-legacy-shell siaga-warning-page">
       <div className="mx-auto grid min-h-[calc(100vh-1.5rem)] max-w-7xl overflow-hidden rounded-[32px] border border-lime-100 bg-white shadow-[0_28px_80px_rgba(15,23,42,0.08)] lg:grid-cols-[280px_minmax(0,1fr)]">
         <WeatherSidebar activeItem="Peringatan" location="Balikpapan" status="Pantauan aktif" />
 
         <div className="flex flex-col bg-[#dcecc8] p-4 sm:p-6 lg:p-8">
           <section className="rounded-[30px] bg-white p-5 shadow-sm sm:p-6">
-            <p className="text-sm font-semibold uppercase tracking-[0.22em] text-lime-700">
-              PERINGATAN
-            </p>
-            <h1 className="mt-2 text-3xl font-semibold text-slate-900">
-              Pantau kondisi cuaca dan potensi risiko wilayah.
-            </h1>
+            <div className="siaga-citizen-page-banner">
+              <p className="text-sm font-semibold uppercase tracking-[0.22em]">PERINGATAN</p>
+              <h1 className="mt-2 text-3xl font-semibold">
+                Pantau kondisi cuaca dan potensi risiko wilayah.
+              </h1>
+            </div>
 
             <div className="mt-6 grid gap-4 lg:grid-cols-3">
               {alerts.map((alert) => {

@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { Droplets } from "lucide-react";
+import { ADMIN_PROFILE_EMAIL, ADMIN_SESSION_KEY } from "@/lib/profile-store";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -18,8 +19,9 @@ export default function LoginPage() {
     setIsLoading(true);
 
     setTimeout(() => {
-      if (email === "admin@siaga.com" && password === "password") {
-        window.location.href = "/";
+      if (email.toLowerCase() === ADMIN_PROFILE_EMAIL && password === "password") {
+        window.sessionStorage.setItem(ADMIN_SESSION_KEY, ADMIN_PROFILE_EMAIL);
+        window.location.href = "/admin";
       } else {
         setError("Email atau password salah. Gunakan admin@siaga.com / password");
       }
@@ -28,11 +30,11 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#edf4e3] p-3 text-slate-900 sm:p-4 lg:p-6">
+    <main className="siaga-auth-page">
       <div className="w-full max-w-md">
         {/* Brand */}
         <div className="mb-8 text-center">
-          <Image src="/logosiaga.jpeg" alt="Logo Siaga+" width={100} height={100} className="mx-auto mb-4 rounded-3xl object-cover"/>
+          <span className="siaga-auth-mark" aria-hidden="true"><Droplets size={36} strokeWidth={1.8} /></span>
           <h1 className="mt-4 text-2xl font-semibold text-slate-900">
             Siaga Pluss
           </h1>

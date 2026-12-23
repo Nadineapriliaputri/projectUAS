@@ -48,7 +48,7 @@ export default function ForecastSection({ items }: Props) {
     <section className="mt-6 rounded-[30px] bg-white/35 p-4 sm:p-6">
       <div className="flex items-center justify-between gap-4">
         <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.22em] text-lime-700">
+          <p className="text-sm font-semibold uppercase tracking-[0.22em] text-slate-700">
             Perkiraan Cuaca
           </p>
           <h2 className="mt-1 text-xl font-semibold text-slate-900">Ramalan aku nihh...</h2>

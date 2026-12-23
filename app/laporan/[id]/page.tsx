@@ -81,13 +81,12 @@ export default function LaporanDetailPage({ params }: DetailProps) {
 
   if (!detail) {
     return (
-      <main className="min-h-screen bg-[#edf4e3] p-3 text-slate-900 sm:p-4 lg:p-6">
+      <main className="siaga-citizen-page siaga-legacy-shell siaga-detail-page">
         <div className="mx-auto grid min-h-[calc(100vh-1.5rem)] max-w-7xl overflow-hidden rounded-[32px] border border-lime-100 bg-white shadow-[0_28px_80px_rgba(15,23,42,0.08)] lg:grid-cols-[280px_minmax(0,1fr)]">
           <WeatherSidebar activeItem="Laporan Warga" location="Balikpapan" status="Pantauan aktif" />
           <div className="flex flex-col bg-[#dcecc8] p-4 sm:p-6 lg:p-8">
             <section className="rounded-[30px] bg-white p-5 shadow-sm sm:p-6">
-              <p className="text-sm font-semibold uppercase tracking-[0.22em] text-lime-700">Detail Laporan</p>
-              <h1 className="mt-4 text-xl text-slate-500">Laporan tidak ditemukan.</h1>
+              <div className="siaga-citizen-page-banner"><p className="text-sm font-semibold uppercase tracking-[0.22em]">Detail Laporan</p><h1 className="mt-4 text-xl">Laporan tidak ditemukan.</h1></div>
               <Link
                 href="/laporan"
                 className="mt-6 inline-flex items-center justify-center rounded-full border border-lime-200 bg-white px-4 py-3 text-sm font-semibold text-lime-700 transition-colors hover:bg-lime-50"
@@ -114,17 +113,17 @@ export default function LaporanDetailPage({ params }: DetailProps) {
     .slice(0, 2);
 
   return (
-    <main className="min-h-screen bg-[#edf4e3] p-3 text-slate-900 sm:p-4 lg:p-6">
+    <main className="siaga-citizen-page siaga-legacy-shell siaga-detail-page">
       <div className="mx-auto grid min-h-[calc(100vh-1.5rem)] max-w-7xl overflow-hidden rounded-[32px] border border-lime-100 bg-white shadow-[0_28px_80px_rgba(15,23,42,0.08)] lg:grid-cols-[280px_minmax(0,1fr)]">
         <WeatherSidebar activeItem="Laporan Warga" location="Balikpapan" status="Pantauan aktif" />
 
         <div className="flex flex-col bg-[#dcecc8] p-4 sm:p-6 lg:p-8">
           <section className="rounded-[30px] bg-white p-5 shadow-sm sm:p-6">
-            <div className="flex flex-col gap-2">
-              <p className="text-sm font-semibold uppercase tracking-[0.22em] text-lime-700">
+            <div className="siaga-citizen-page-banner flex flex-col gap-2">
+              <p className="text-sm font-semibold uppercase tracking-[0.22em]">
                 Detail Laporan
               </p>
-              <h1 className="text-2xl font-semibold text-slate-900 sm:text-3xl">
+              <h1 className="text-2xl font-semibold sm:text-3xl">
                 {detail.type} di {detail.location}
               </h1>
             </div>

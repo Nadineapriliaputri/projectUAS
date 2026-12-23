@@ -9,13 +9,18 @@ import {
   Popup,
 } from "react-leaflet";
 import L from "leaflet";
-import { laporanData } from "@/lib/laporan-data";
+import { getLaporanData } from "@/lib/laporan-data";
+import { getDisasterTone, type DisasterType } from "@/lib/disaster-categories";
+import { getAdminReportStatus } from "@/lib/admin-report-status";
 
 /* ─── colored marker icon ────────────────────────────────────────────────── */
 
-function createMarkerIcon(jenisBencana: "Banjir" | "Angin Kencang") {
-  const color = jenisBencana === "Banjir" ? "#3b82f6" : "#eab308";
-  const label = jenisBencana === "Banjir" ? "\u{1F30A}" : "\u{1F32A}\uFE0F";
+function createMarkerIcon(jenisBencana: DisasterType) {
+  const tone = getDisasterTone(jenisBencana);
+  const colors = { flood: "#2672a5", fire: "#d9534f", landslide: "#815500" };
+  const labels = { flood: "≈", fire: "♨", landslide: "▲" };
+  const color = colors[tone];
+  const label = labels[tone];
 
   return L.divIcon({
     className: "",
@@ -36,7 +41,7 @@ function createMarkerIcon(jenisBencana: "Banjir" | "Angin Kencang") {
           <path d="M18 0C8.06 0 0 8.06 0 18c0 12.6 18 26 18 26s18-13.4 18-26C36 8.06 27.94 0 18 0z"
                 fill="${color}" stroke="white" stroke-width="2"/>
           <circle cx="18" cy="18" r="9" fill="white" opacity=".9"/>
-          <text x="18" y="23" text-anchor="middle" font-size="14">${label}</text>
+          <text x="18" y="23" text-anchor="middle" font-size="14" font-weight="700">${label}</text>
         </svg>
       </div>
     `,
@@ -47,12 +52,16 @@ function createMarkerIcon(jenisBencana: "Banjir" | "Angin Kencang") {
 
 const center: [number, number] = [-1.2379, 116.8529];
 
-export default function PetaMapWithMarkers() {
+export default function PetaMapWithMarkers({ height = 520, categoryFilter = "Semua", statusFilter = "Semua", verifiedOnly = true }: { height?: number; categoryFilter?: DisasterType | "Semua"; statusFilter?: string; verifiedOnly?: boolean }) {
+  const laporanData = getLaporanData({ verifiedOnly }).filter((report) =>
+    (categoryFilter === "Semua" || report.jenisBencana === categoryFilter) &&
+    (statusFilter === "Semua" || (verifiedOnly ? report.status : getAdminReportStatus(report.status)) === statusFilter)
+  );
   return (
     <MapContainer
       center={center}
       zoom={11}
-      style={{ height: "520px", width: "100%" }}
+      style={{ height: `${height}px`, width: "100%" }}
     >
       <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
 
@@ -96,15 +105,15 @@ export default function PetaMapWithMarkers() {
                           fontWeight: 600,
                           backgroundColor:
                             laporan.status === "Terverifikasi"
-                              ? "#dcfce7"
-                              : "#fef9c3",
+                              ? "#ecf0ff"
+                              : "#ffeedc",
                           color:
                             laporan.status === "Terverifikasi"
-                              ? "#166534"
-                              : "#854d0e",
+                              ? "#243147"
+                              : "#815500",
                         }}
                       >
-                        {laporan.status}
+                        {verifiedOnly ? laporan.status : getAdminReportStatus(laporan.status)}
                       </span>
                     </td>
                   </tr>

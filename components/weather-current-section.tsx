@@ -41,10 +41,10 @@ export default function CurrentWeatherSection({
   alerts,
 }: Props) {
   return (
-    <section className="rounded-[30px] bg-[#dcecc8]">
+    <section className="rounded-[30px] bg-[#eaf1f7]">
       <div className="flex flex-col gap-6 rounded-[30px] bg-white/30 p-4 backdrop-blur-sm sm:p-6">
         <div className="flex flex-col gap-2">
-          <p className="text-sm font-semibold uppercase tracking-[0.22em] text-lime-700">
+          <p className="text-sm font-semibold uppercase tracking-[0.22em] text-slate-700">
             {title}
           </p>
           <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
@@ -57,7 +57,7 @@ export default function CurrentWeatherSection({
         </div>
 
         <div className="grid gap-4 xl:grid-cols-[1.15fr_0.85fr]">
-          <article className="rounded-[30px] bg-[#f4f9eb] p-6 shadow-sm">
+          <article className="rounded-[30px] bg-[#f5f7fa] p-6 shadow-sm">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-sm text-slate-500">Suhu saat ini</p>

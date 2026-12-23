@@ -1,11 +1,11 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import WeatherSidebar from "@/components/weather-sidebar";
 import {
   getLaporanStats,
   type LaporanStats,
 } from "@/lib/laporan-data";
+import MapLegend from "@/components/ui/map-legend";
 
 const PetaMapWithMarkers = dynamic(
   () => import("@/components/peta-map-with-markers"),
@@ -23,34 +23,24 @@ const statCards: { label: string; key: keyof LaporanStats; color: string }[] =
   [
     { label: "Total Laporan", key: "total", color: "bg-slate-800" },
     { label: "Banjir", key: "banjir", color: "bg-blue-500" },
-    { label: "Angin Kencang", key: "anginKencang", color: "bg-yellow-400" },
+    { label: "Kebakaran", key: "kebakaran", color: "bg-red-500" },
+    { label: "Longsor", key: "longsor", color: "bg-amber-700" },
   ];
 
 export default function PetaPage() {
   const stats = getLaporanStats();
 
   return (
-    <main className="min-h-screen bg-[#edf4e3] p-3 sm:p-4 lg:p-6">
-      <div className="mx-auto grid min-h-[calc(100vh-1.5rem)] max-w-7xl overflow-hidden rounded-[32px] bg-white lg:grid-cols-[280px_minmax(0,1fr)]">
+    <main className="siaga-citizen-page siaga-map-page">
+          <section className="siaga-panel">
 
-        <WeatherSidebar
-          activeItem="Peta Cuaca"
-          location="Balikpapan"
-          status="Pantauan peta aktif"
-          tip="Amati titik banjir sebelum bepergian."
-        />
-
-        <div className="bg-[#dcecc8] p-6">
-
-          <section className="rounded-[30px] bg-white p-6 shadow-sm">
-
-            <div className="mb-6">
+            <div className="mb-6 siaga-citizen-page-banner">
               <p className="text-sm font-semibold uppercase tracking-[0.22em] text-lime-700">
-                Peta Cuaca
+                Peta Bencana
               </p>
 
               <h1 className="text-2xl font-semibold text-slate-900">
-                Peta Cuaca Balikpapan
+                Peta Sebaran Bencana Balikpapan
               </h1>
 
               <p className="mt-2 text-sm text-slate-500">
@@ -78,15 +68,13 @@ export default function PetaPage() {
               ))}
             </div>
 
+            <div className="mb-4"><MapLegend /></div>
+
             <div className="overflow-hidden rounded-[24px] border border-slate-200">
               <PetaMapWithMarkers />
             </div>
 
           </section>
-
-        </div>
-
-      </div>
     </main>
   );
 }
